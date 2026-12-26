@@ -6,6 +6,8 @@
 	<string>zh-Hant</string>
 	<key>CFBundleExecutable</key>
 	<string>KeyboardLock</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
 	<string>local.deskmac.KeyboardLock</string>
 	<key>CFBundleName</key>

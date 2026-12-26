@@ -64,7 +64,7 @@ KeyboardLock 會攔截按鍵，所以設計上以「一定能恢復鍵盤」為�
 ## 限制
 
 - 電源鍵與 Touch ID 擋不住，擦拭時請避開
-- Caps Lock 可能仍會切換，解鎖後請確認大小寫狀態
+- 鎖定時 Caps Lock 可能仍會切換，KeyboardLock 會在解鎖時還原
 - 其他 App 使用安全鍵盤輸入（例如密碼欄位）時，按鍵可能擋不住，KeyboardLock 會顯示警告
 - App 沒有 Apple Developer ID 簽章，修改原始碼並重新編譯後，可能要在「輔助使用」移除 KeyboardLock 再重新加入
 
@@ -80,10 +80,10 @@ make clean                   # 移除編譯產物
 終端機有「輔助使用」權限時，`make test` 會鎖住鍵盤幾秒；沒有權限時只測試事件過濾，其餘略過。
 
 ```text
-Sources/      App 原始碼：KeyboardLocker（事件攔截）、UpdateChecker（檢查更新）與 AppDelegate（視窗）
+Sources/      App 原始碼：KeyboardLocker（事件攔截）、CapsLock（大小寫狀態）、UpdateChecker（檢查更新）與 AppDelegate（視窗）
 Tests/        測試程式
-Resources/    Info.plist
-scripts/      編譯、測試與發佈腳本
+Resources/    Info.plist 與 App 圖示
+scripts/      編譯、測試、發佈與圖示腳本
 docs/img/     README 圖片
 ```
 

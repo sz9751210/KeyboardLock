@@ -17,6 +17,7 @@ final class KeyboardLocker {
     private var timer: Timer?
     private var deadline: TimeInterval = 0
     private var swallowedKeys = Set<Int64>()
+    private var capsLockBefore: Bool?
 
     static var hasPermission: Bool { AXIsProcessTrusted() }
     /// While another app uses secure keyboard entry (such as a password field), macOS hides key events from taps.
@@ -48,6 +49,7 @@ final class KeyboardLocker {
         self.source = source
         blockedCount = 0
         swallowedKeys = []
+        capsLockBefore = CapsLock.isOn
         deadline = ProcessInfo.processInfo.systemUptime + seconds
         isLocked = true
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
@@ -71,6 +73,8 @@ final class KeyboardLocker {
         }
         source = nil
         tap = nil
+        // Wiping the keyboard can toggle Caps Lock, so put it back.
+        if let before = capsLockBefore, CapsLock.isOn != before { CapsLock.set(before) }
         onUnlock?(reason)
     }
 
@@ -104,10 +108,9 @@ final class KeyboardLocker {
             // Pass the release of a key held since before the lock, or other apps think it is stuck.
             return swallowedKeys.remove(key) != nil
         case .flagsChanged:
-            // Same reason: pass the event once every modifier is released.
-            let held: CGEventFlags = [.maskCommand, .maskShift, .maskControl, .maskAlternate,
-                                      .maskSecondaryFn, .maskAlphaShift]
-            return !event.flags.isDisjoint(with: held)
+            // Same reason: pass the event once every modifier is released, even while Caps Lock is on.
+            let held: CGEventFlags = [.maskCommand, .maskShift, .maskControl, .maskAlternate, .maskSecondaryFn]
+            return key == Int64(kVK_CapsLock) || !event.flags.isDisjoint(with: held)
         default:
             // systemDefined also carries extra mouse buttons, so block media keys only.
             guard type.rawValue == Self.systemDefined,

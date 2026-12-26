@@ -17,7 +17,7 @@ VERSION="$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)"
 readonly VERSION
 readonly ZIP="KeyboardLock-$VERSION.zip"
 
-mkdir -p "$APP/Contents/MacOS"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 for arch in arm64 x86_64; do
     swiftc -O -swift-version 5 \
         -target "$arch-apple-macos$MIN_MACOS" \
@@ -27,6 +27,7 @@ done
 lipo -create "$OUT/KeyboardLock-arm64" "$OUT/KeyboardLock-x86_64" \
     -output "$APP/Contents/MacOS/KeyboardLock"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 codesign --force --sign - "$APP"
 
 rm -f "$OUT/$ZIP"

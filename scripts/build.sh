@@ -12,12 +12,13 @@ cd "$PROJECT_ROOT"
 readonly APP="build/KeyboardLock.app"
 readonly MIN_MACOS="13.0"
 
-mkdir -p "$APP/Contents/MacOS"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 swiftc -O -swift-version 5 \
     -target "$(uname -m)-apple-macos$MIN_MACOS" \
     Sources/*.swift \
     -o "$APP/Contents/MacOS/KeyboardLock"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 codesign --force --sign - "$APP"
 
 echo "✓ Built $PROJECT_ROOT/$APP"

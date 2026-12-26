@@ -36,8 +36,8 @@ do {
     func k(_ down: Bool, _ code: CGKeyCode = 90) -> Bool {
         f.shouldBlock(down ? .keyDown : .keyUp, CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down)!)
     }
-    func flags(_ v: CGEventFlags) -> Bool {
-        let e = CGEvent(keyboardEventSource: nil, virtualKey: 55, keyDown: true)!
+    func flags(_ v: CGEventFlags, _ code: CGKeyCode = 55) -> Bool {
+        let e = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: true)!
         e.type = .flagsChanged; e.flags = v
         return f.shouldBlock(.flagsChanged, e)
     }
@@ -49,8 +49,18 @@ do {
     check("filter: passes the release of a key held before the lock", !k(false, 80))
     check("filter: blocks key down and key up", k(true) && k(false))
     check("filter: blocks modifiers, passes their full release", flags(.maskCommand) && !flags([]))
+    check("filter: with Caps Lock on, still passes the full release", !flags(.maskAlphaShift))
+    check("filter: always blocks the Caps Lock key", flags(.maskAlphaShift, 57) && flags([], 57))
     check("filter: blocks media keys, passes extra mouse buttons", sys(8) && !sys(7))
     check("filter: counts blocked keys", f.blockedCount == 2)
+}
+
+// Caps Lock: flips the real state for a moment, then puts it back.
+if let before = CapsLock.isOn {
+    let flipped = CapsLock.set(!before) && CapsLock.isOn == !before
+    check("caps lock: reads and sets the state", CapsLock.set(before) && flipped && CapsLock.isOn == before)
+} else {
+    check("caps lock: reads and sets the state", false)
 }
 
 // Version comparison: canned responses, no network.
@@ -118,6 +128,10 @@ while d.locker.isLocked && Date().timeIntervalSince(start) < 4 { spin(0.02) }
 check("unlocks on timeout", !d.locker.isLocked && Date().timeIntervalSince(start) < 2.2)
 seen = []; key(true); key(false)
 check("keys pass after the timeout", seen == [10, 11])
+let caps = CapsLock.isOn!
+try! d.locker.lock(for: 10); CapsLock.set(!caps); d.locker.unlock()
+check("unlocking restores Caps Lock", CapsLock.isOn == caps)
+CapsLock.set(caps)
 try! d.locker.lock(for: 10)
 NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.willSleepNotification, object: nil); spin(0.1)
 check("unlocks on sleep", !d.locker.isLocked)
