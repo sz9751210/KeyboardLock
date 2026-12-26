@@ -1,6 +1,6 @@
 import AppKit
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     let locker = KeyboardLocker()
     private(set) var window: NSWindow!
     let title = NSTextField(labelWithString: "")
@@ -10,6 +10,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let durationRow = NSStackView()
     private var permissionTimer: Timer?
     private var notice: String?
+    private var isCheckingUpdate = false
+    private var pendingUpdate: UpdateChecker.Result?
 
     private static let choices: [(String, Int)] =
         [("30 秒", 30), ("1 分鐘", 60), ("2 分鐘", 120), ("5 分鐘", 300)]
@@ -72,6 +74,55 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         case .tapLost: notice = "失去系統權限，已自動解鎖。"
         }
         refresh()
+        if let result = pendingUpdate {
+            pendingUpdate = nil
+            DispatchQueue.main.async { self.showUpdate(result) }
+        }
+    }
+
+    // MARK: - Updates
+
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        item.action != #selector(checkForUpdates) || (!isCheckingUpdate && !locker.isLocked)
+    }
+
+    @objc func checkForUpdates() {
+        isCheckingUpdate = true
+        UpdateChecker.check { [weak self] result in
+            self?.isCheckingUpdate = false
+            self?.showUpdate(result)
+        }
+    }
+
+    private func showUpdate(_ result: UpdateChecker.Result) {
+        // A dialog would block the unlock button, so wait until the keyboard is unlocked.
+        if locker.isLocked { pendingUpdate = result; return }
+        let alert = updateAlert(for: result)
+        if alert.runModal() == .alertFirstButtonReturn, result != .upToDate {
+            NSWorkspace.shared.open(UpdateChecker.downloadPage)
+        }
+    }
+
+    func updateAlert(for result: UpdateChecker.Result) -> NSAlert {
+        let alert = NSAlert()
+        let current = UpdateChecker.currentVersion
+        switch result {
+        case .upToDate:
+            alert.messageText = "已是最新版本"
+            alert.informativeText = "目前版本為 \(current)。"
+            alert.addButton(withTitle: "好")
+        case .available(let version):
+            alert.messageText = "有新版本 \(version)"
+            alert.informativeText = "目前版本為 \(current)。下載後請替換舊的 KeyboardLock，並可能需要重新授權「輔助使用」。"
+            alert.addButton(withTitle: "前往下載頁")
+            alert.addButton(withTitle: "稍後")
+        case .failed:
+            alert.messageText = "無法檢查更新"
+            alert.informativeText = "請確認網路連線後再試一次，或直接到下載頁查看。"
+            alert.addButton(withTitle: "前往下載頁")
+            alert.addButton(withTitle: "取消")
+        }
+        return alert
     }
 
     func refresh() {
@@ -142,6 +193,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func buildMenu() {
         let appMenu = NSMenu()
+        appMenu.addItem(withTitle: "檢查更新⋯", action: #selector(checkForUpdates), keyEquivalent: "").target = self
+        appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "結束 KeyboardLock", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         let item = NSMenuItem()
         item.submenu = appMenu

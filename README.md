@@ -21,7 +21,8 @@
 - **One-click lock**: Blocks regular keys, modifiers, and media keys such as volume and brightness
 - **Mouse unlock**: The mouse and trackpad keep working, and the window stays on top while locked
 - **Automatic unlock**: Restores the keyboard after 30 seconds, 1, 2, or 5 minutes
-- **Small and native**: Plain Swift and AppKit, with no dependencies, background service, or network access
+- **Update check**: Choose **檢查更新** (Check for updates) in the app menu to look for a new release and open the download page
+- **Small and native**: Plain Swift and AppKit, with no dependencies or background service
 
 ## Quick Start
 
@@ -60,6 +61,7 @@ KeyboardLock intercepts key presses, so it is built to give the keyboard back.
 - It also unlocks when the Mac sleeps, you switch users, or Accessibility access is revoked
 - Quitting the app always restores the keyboard
 - Key presses are counted and dropped; they are never stored or sent anywhere
+- The app goes online only when you check for updates, to ask GitHub for the latest version number. It never downloads or installs anything
 
 ## Limitations
 
@@ -80,7 +82,7 @@ make clean                   # Remove build output
 `make test` locks the keyboard for a few seconds if your terminal has Accessibility access. Otherwise it tests only the event filter and skips the rest.
 
 ```text
-Sources/      App source: KeyboardLocker (event tap) and AppDelegate (window)
+Sources/      App source: KeyboardLocker (event tap), UpdateChecker, and AppDelegate (window)
 Tests/        Test program
 Resources/    Info.plist
 scripts/      Build, test, and release scripts

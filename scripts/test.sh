@@ -16,7 +16,8 @@ readonly SKIPPED=77
 
 mkdir -p build
 swiftc -swift-version 5 \
-    Sources/KeyboardLocker.swift Sources/AppDelegate.swift Tests/main.swift \
+    Sources/KeyboardLocker.swift Sources/UpdateChecker.swift Sources/AppDelegate.swift \
+    Tests/main.swift \
     -o build/tests
 
 status=0

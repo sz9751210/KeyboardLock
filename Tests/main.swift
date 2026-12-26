@@ -53,6 +53,23 @@ do {
     check("filter: counts blocked keys", f.blockedCount == 2)
 }
 
+// Version comparison: canned responses, no network.
+do {
+    func result(_ tag: String, _ current: String) -> UpdateChecker.Result {
+        UpdateChecker.evaluate(Data("{\"tag_name\":\"\(tag)\"}".utf8), current: current)
+    }
+    check("update: finds a newer version", result("v1.1", "1.0") == .available("1.1"))
+    check("update: compares numbers, not text", result("v1.10", "1.9") == .available("1.10"))
+    check("update: same version, with or without a trailing zero",
+          result("v1.0", "1.0") == .upToDate && result("v1.0.0", "1.0") == .upToDate)
+    check("update: ignores an older release", result("v1.0", "1.1") == .upToDate)
+    check("update: rejects bad data", result("nightly", "1.0") == .failed && result("v", "1.0") == .failed
+          && UpdateChecker.evaluate(Data("oops".utf8), current: "1.0") == .failed)
+    let item = NSApp.mainMenu?.item(at: 0)?.submenu?.item(at: 0)
+    check("update: menu item is wired up", item?.action == #selector(AppDelegate.checkForUpdates)
+          && item?.target === d && d.validateMenuItem(item!))
+}
+
 guard KeyboardLocker.hasPermission else {
     check("lock fails without permission", (try? d.locker.lock(for: 1)) == nil && !d.locker.isLocked)
     print("SKIP live blocking, unlock and timeout need Accessibility access")
