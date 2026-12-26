@@ -1,0 +1,152 @@
+import AppKit
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    let locker = KeyboardLocker()
+    private(set) var window: NSWindow!
+    let title = NSTextField(labelWithString: "")
+    let detail = NSTextField(wrappingLabelWithString: "")
+    let button = NSButton(title: "", target: nil, action: nil)
+    let durations = NSPopUpButton()
+    private let durationRow = NSStackView()
+    private var permissionTimer: Timer?
+    private var notice: String?
+
+    private static let choices: [(String, Int)] =
+        [("30 秒", 30), ("1 分鐘", 60), ("2 分鐘", 120), ("5 分鐘", 300)]
+    private static let durationKey = "durationSeconds"
+
+    func applicationDidFinishLaunching(_ note: Notification) {
+        buildMenu()
+        buildWindow()
+        locker.onTick = { [weak self] in self?.refresh() }
+        locker.onUnlock = { [weak self] reason in self?.didUnlock(reason) }
+
+        // 睡眠或切換使用者時解鎖，回來時鍵盤一定能用。
+        let center = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.willSleepNotification, NSWorkspace.sessionDidResignActiveNotification] {
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                self?.locker.unlock(.system)
+            }
+        }
+        // 使用者在系統設定開關權限後，畫面自動更新。
+        permissionTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            guard let self, !self.locker.isLocked else { return }
+            self.refresh()
+        }
+        refresh()
+        window.center()
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { true }
+    func applicationWillTerminate(_ note: Notification) { locker.unlock() }
+
+    @objc func buttonClicked() {
+        if locker.isLocked { return locker.unlock() }
+        guard KeyboardLocker.hasPermission else {
+            let prompt = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
+            _ = AXIsProcessTrustedWithOptions([prompt: true] as CFDictionary)
+            return
+        }
+        notice = nil
+        do {
+            try locker.lock(for: TimeInterval(durations.selectedTag()))
+            window.level = .floating  // 鎖定時保持在最上層，解鎖按鈕才不會被蓋住
+        } catch {
+            notice = "無法鎖定鍵盤。請到「輔助使用」移除本程式後重新加入，再試一次。"
+        }
+        refresh()
+    }
+
+    @objc private func durationChanged() {
+        UserDefaults.standard.set(durations.selectedTag(), forKey: Self.durationKey)
+    }
+
+    private func didUnlock(_ reason: KeyboardLocker.UnlockReason) {
+        window.level = .normal
+        switch reason {
+        case .user: notice = "已解鎖，剛才擋下 \(locker.blockedCount) 次按鍵。"
+        case .timeout: notice = "時間到，已自動解鎖，剛才擋下 \(locker.blockedCount) 次按鍵。"
+        case .system: notice = "因睡眠或切換使用者而自動解鎖。"
+        case .tapLost: notice = "失去系統權限，已自動解鎖。"
+        }
+        refresh()
+    }
+
+    func refresh() {
+        let locked = locker.isLocked
+        durations.isEnabled = !locked
+        detail.textColor = .secondaryLabelColor
+        if locked {
+            let s = Int(locker.remaining.rounded(.up))
+            title.stringValue = String(format: "🔒 已鎖定　%d:%02d", s / 60, s % 60)
+            button.title = "解鎖鍵盤"
+            if KeyboardLocker.isSecureInputActive {
+                detail.stringValue = "⚠️ 有其他 app 正在使用安全輸入（例如密碼欄位），按鍵可能擋不住。"
+                detail.textColor = .systemRed
+            } else {
+                detail.stringValue = "已擋下 \(locker.blockedCount) 次按鍵。用滑鼠點按鈕即可解鎖。"
+            }
+        } else if !KeyboardLocker.hasPermission {
+            title.stringValue = "需要授權"
+            button.title = "開啟授權"
+            detail.stringValue = "請到「系統設定 → 隱私權與安全性 → 輔助使用」打開 KeyboardLock。"
+        } else {
+            title.stringValue = "鍵盤使用中"
+            button.title = "鎖定鍵盤"
+            detail.stringValue = notice ?? "鎖定後可放心擦拭鍵盤。電源鍵／Touch ID 無法鎖定，請避開。"
+        }
+    }
+
+    private func buildWindow() {
+        title.font = .monospacedDigitSystemFont(ofSize: 22, weight: .semibold)
+        detail.alignment = .center
+        detail.preferredMaxLayoutWidth = 300
+        button.target = self
+        button.action = #selector(buttonClicked)
+        button.bezelStyle = .regularSquare
+        button.font = .systemFont(ofSize: 16, weight: .medium)
+        button.refusesFirstResponder = true  // 不讓空白鍵觸發，只能用滑鼠點
+
+        for (name, seconds) in Self.choices {
+            durations.addItem(withTitle: name)
+            durations.lastItem?.tag = seconds
+        }
+        let saved = UserDefaults.standard.integer(forKey: Self.durationKey)
+        if !durations.selectItem(withTag: saved) { durations.selectItem(withTag: 60) }
+        durations.target = self
+        durations.action = #selector(durationChanged)
+        durationRow.addArrangedSubview(NSTextField(labelWithString: "自動解鎖："))
+        durationRow.addArrangedSubview(durations)
+
+        let stack = NSStackView(views: [title, button, durationRow, detail])
+        stack.orientation = .vertical
+        stack.spacing = 16
+        stack.translatesAutoresizingMaskIntoConstraints = false
+
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 360, height: 240),
+                          styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
+        window.title = "KeyboardLock"
+        window.isReleasedWhenClosed = false
+        let content = window.contentView!
+        content.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.centerXAnchor.constraint(equalTo: content.centerXAnchor),
+            stack.centerYAnchor.constraint(equalTo: content.centerYAnchor),
+            button.widthAnchor.constraint(equalToConstant: 220),
+            button.heightAnchor.constraint(equalToConstant: 48),
+            detail.widthAnchor.constraint(equalToConstant: 300),
+        ])
+    }
+
+    private func buildMenu() {
+        let appMenu = NSMenu()
+        appMenu.addItem(withTitle: "結束 KeyboardLock", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let item = NSMenuItem()
+        item.submenu = appMenu
+        let main = NSMenu()
+        main.addItem(item)
+        NSApp.mainMenu = main
+    }
+}
