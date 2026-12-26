@@ -3,6 +3,7 @@
   <p><b>擦鍵盤時鎖住 Mac 鍵盤，按一下鎖定，再按一下解鎖</b></p>
   <p><a href="README.md">English</a> · 繁體</p>
   <a href="https://github.com/sz9751210/KeyboardLock/stargazers"><img src="https://img.shields.io/github/stars/sz9751210/KeyboardLock?style=flat-square" alt="Stars"></a>
+  <a href="https://github.com/sz9751210/KeyboardLock/releases"><img src="https://img.shields.io/github/v/release/sz9751210/KeyboardLock?label=version&style=flat-square" alt="Version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL_v3-blue.svg?style=flat-square" alt="License"></a>
   <a href="https://github.com/sz9751210/KeyboardLock/commits"><img src="https://img.shields.io/github/commit-activity/m/sz9751210/KeyboardLock?style=flat-square" alt="Commits"></a>
   <img src="https://img.shields.io/badge/macOS-13%2B-blue?style=flat-square" alt="macOS 13+">
@@ -22,9 +23,16 @@
 
 ## 快速開始
 
-KeyboardLock 需要 macOS 13 或更高版本，以及 Xcode Command Line Tools（`xcode-select --install`）。目前沒有現成的下載檔，請從原始碼編譯。
+KeyboardLock 支援 macOS 13 及更高版本，相容 Intel 與 Apple Silicon 晶片。
 
-**安裝**
+**下載安裝**
+
+1. 從[最新版本](https://github.com/sz9751210/KeyboardLock/releases/latest)下載 zip，解壓縮後把 KeyboardLock 移到「應用程式」。
+2. 開啟 App。因為沒有經過 Apple 公證，第一次會被 macOS 擋下。macOS 13 和 14 請按住 Control 點 App，選「打開」；macOS 15 以上請到「系統設定 → 隱私權與安全性」按「強制打開」。
+
+**從原始碼編譯**
+
+需要 Xcode Command Line Tools（`xcode-select --install`）。
 
 ```bash
 git clone https://github.com/sz9751210/KeyboardLock.git
@@ -64,6 +72,7 @@ KeyboardLock 會攔截按鍵，所以設計上以「一定能恢復鍵盤」為�
 make                         # 編譯 build/KeyboardLock.app
 make test                    # 執行測試
 make clean                   # 移除編譯產物
+./scripts/release.sh         # 打包通用版 App 到 build/release
 ```
 
 終端機有「輔助使用」權限時，`make test` 會鎖住鍵盤幾秒；沒有權限時只測試事件過濾，其餘略過。
@@ -72,7 +81,7 @@ make clean                   # 移除編譯產物
 Sources/      App 原始碼：KeyboardLocker（事件攔截）與 AppDelegate（視窗）
 Tests/        測試程式
 Resources/    Info.plist
-scripts/      編譯與測試腳本
+scripts/      編譯、測試與發佈腳本
 docs/img/     README 圖片
 ```
 

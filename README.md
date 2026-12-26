@@ -3,6 +3,7 @@
   <p><b>Lock your Mac keyboard while you clean it. One click to lock, one click to unlock.</b></p>
   <p>English · <a href="README_TW.md">繁體</a></p>
   <a href="https://github.com/sz9751210/KeyboardLock/stargazers"><img src="https://img.shields.io/github/stars/sz9751210/KeyboardLock?style=flat-square" alt="Stars"></a>
+  <a href="https://github.com/sz9751210/KeyboardLock/releases"><img src="https://img.shields.io/github/v/release/sz9751210/KeyboardLock?label=version&style=flat-square" alt="Version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL_v3-blue.svg?style=flat-square" alt="License"></a>
   <a href="https://github.com/sz9751210/KeyboardLock/commits"><img src="https://img.shields.io/github/commit-activity/m/sz9751210/KeyboardLock?style=flat-square" alt="Commits"></a>
   <img src="https://img.shields.io/badge/macOS-13%2B-blue?style=flat-square" alt="macOS 13+">
@@ -24,9 +25,16 @@
 
 ## Quick Start
 
-KeyboardLock requires macOS 13 or newer and the Xcode Command Line Tools (`xcode-select --install`). There is no prebuilt download yet, so build it from source.
+KeyboardLock requires macOS 13 or newer and supports both Intel and Apple Silicon Macs.
 
-**Install**
+**Download**
+
+1. Get the zip from the [latest release](https://github.com/sz9751210/KeyboardLock/releases/latest), unzip it, and move KeyboardLock to Applications.
+2. Open it. macOS blocks it the first time because the app is not notarized by Apple. On macOS 13 and 14, Control-click the app and choose **Open**. On macOS 15 or newer, go to **System Settings > Privacy & Security** and click **Open Anyway**.
+
+**Or build from source**
+
+This needs the Xcode Command Line Tools (`xcode-select --install`).
 
 ```bash
 git clone https://github.com/sz9751210/KeyboardLock.git
@@ -66,6 +74,7 @@ KeyboardLock intercepts key presses, so it is built to give the keyboard back.
 make                         # Build build/KeyboardLock.app
 make test                    # Run tests
 make clean                   # Remove build output
+./scripts/release.sh         # Package a universal app into build/release
 ```
 
 `make test` locks the keyboard for a few seconds if your terminal has Accessibility access. Otherwise it tests only the event filter and skips the rest.
@@ -74,7 +83,7 @@ make clean                   # Remove build output
 Sources/      App source: KeyboardLocker (event tap) and AppDelegate (window)
 Tests/        Test program
 Resources/    Info.plist
-scripts/      Build and test scripts
+scripts/      Build, test, and release scripts
 docs/img/     README images
 ```
 
