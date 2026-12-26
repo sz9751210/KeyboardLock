@@ -1,8 +1,8 @@
 import AppKit
 import Carbon.HIToolbox  // IsSecureEventInputEnabled
 
-/// 用 CGEventTap 攔截並丟棄鍵盤事件。滑鼠與觸控板不受影響。
-/// 所有方法都必須在主執行緒呼叫。程式結束時 tap 會隨之消失，鍵盤自動恢復。
+/// Drops keyboard events with a CGEventTap. The mouse and trackpad are unaffected.
+/// Call every method on the main thread. The tap dies with the process, so quitting restores the keyboard.
 final class KeyboardLocker {
     enum UnlockReason { case user, timeout, system, tapLost }
     enum LockError: Error { case noPermission, tapFailed }
@@ -19,7 +19,7 @@ final class KeyboardLocker {
     private var swallowedKeys = Set<Int64>()
 
     static var hasPermission: Bool { AXIsProcessTrusted() }
-    /// 其他 app 啟用「安全鍵盤輸入」（如密碼欄位）時，系統不會把按鍵交給 tap。
+    /// While another app uses secure keyboard entry (such as a password field), macOS hides key events from taps.
     static var isSecureInputActive: Bool { IsSecureEventInputEnabled() }
 
     var remaining: TimeInterval {
@@ -53,7 +53,7 @@ final class KeyboardLocker {
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
         CGEvent.tapEnable(tap: tap, enable: true)
 
-        // .common：開著選單或拖曳視窗時，倒數仍會繼續。
+        // .common keeps the countdown running while a menu is open or the window is dragged.
         let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
@@ -76,7 +76,7 @@ final class KeyboardLocker {
 
     private func tick() {
         if remaining <= 0 { return unlock(.timeout) }
-        // 權限中途被關掉時立刻放手，避免留下失效的 tap 卡住輸入。
+        // Let go as soon as permission is revoked, so a dead tap cannot block input.
         guard Self.hasPermission, let tap else { return unlock(.tapLost) }
         if !CGEvent.tapIsEnabled(tap: tap) {
             CGEvent.tapEnable(tap: tap, enable: true)
@@ -85,9 +85,9 @@ final class KeyboardLocker {
         onTick?()
     }
 
-    // MARK: - 事件過濾
+    // MARK: - Event filter
 
-    static let systemDefined: UInt32 = 14      // NX_SYSDEFINED：亮度、音量、播放等媒體鍵
+    static let systemDefined: UInt32 = 14      // NX_SYSDEFINED: brightness, volume, playback
     private static let mediaKeySubtype: Int16 = 8  // NX_SUBTYPE_AUX_CONTROL_BUTTONS
 
     func shouldBlock(_ type: CGEventType, _ event: CGEvent) -> Bool {
@@ -101,19 +101,19 @@ final class KeyboardLocker {
             blockedCount += event.getIntegerValueField(.keyboardEventAutorepeat) == 0 ? 1 : 0
             return true
         case .keyUp:
-            // 鎖定前就按著的鍵，要放行它的「放開」，否則其他 app 會以為它一直按著。
+            // Pass the release of a key held since before the lock, or other apps think it is stuck.
             return swallowedKeys.remove(key) != nil
         case .flagsChanged:
-            // 同理，所有修飾鍵都已放開時放行。
+            // Same reason: pass the event once every modifier is released.
             let held: CGEventFlags = [.maskCommand, .maskShift, .maskControl, .maskAlternate,
                                       .maskSecondaryFn, .maskAlphaShift]
             return !event.flags.isDisjoint(with: held)
         default:
-            // systemDefined 也包含滑鼠側鍵等事件，只擋媒體鍵。
+            // systemDefined also carries extra mouse buttons, so block media keys only.
             guard type.rawValue == Self.systemDefined,
                   let e = NSEvent(cgEvent: event), e.subtype.rawValue == Self.mediaKeySubtype
             else { return false }
-            if (e.data1 & 0xFF00) >> 8 == 0x0A { blockedCount += 1 }  // 0x0A = 按下
+            if (e.data1 & 0xFF00) >> 8 == 0x0A { blockedCount += 1 }  // 0x0A = key down
             return true
         }
     }

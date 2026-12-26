@@ -21,14 +21,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         locker.onTick = { [weak self] in self?.refresh() }
         locker.onUnlock = { [weak self] reason in self?.didUnlock(reason) }
 
-        // 睡眠或切換使用者時解鎖，回來時鍵盤一定能用。
+        // Unlock on sleep or user switch, so the keyboard always works on return.
         let center = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.willSleepNotification, NSWorkspace.sessionDidResignActiveNotification] {
             center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 self?.locker.unlock(.system)
             }
         }
-        // 使用者在系統設定開關權限後，畫面自動更新。
+        // Reflect permission changes made in System Settings.
         permissionTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             guard let self, !self.locker.isLocked else { return }
             self.refresh()
@@ -52,7 +52,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         notice = nil
         do {
             try locker.lock(for: TimeInterval(durations.selectedTag()))
-            window.level = .floating  // 鎖定時保持在最上層，解鎖按鈕才不會被蓋住
+            window.level = .floating  // keep the unlock button reachable
         } catch {
             notice = "無法鎖定鍵盤。請到「輔助使用」移除本程式後重新加入，再試一次。"
         }
@@ -107,7 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         button.action = #selector(buttonClicked)
         button.bezelStyle = .regularSquare
         button.font = .systemFont(ofSize: 16, weight: .medium)
-        button.refusesFirstResponder = true  // 不讓空白鍵觸發，只能用滑鼠點
+        button.refusesFirstResponder = true  // mouse only, never the space bar
 
         for (name, seconds) in Self.choices {
             durations.addItem(withTitle: name)
