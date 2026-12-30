@@ -46,7 +46,17 @@ make install                 # Build and copy to /Applications
 **Grant access**
 
 1. Open KeyboardLock and click **開啟授權** (Grant access).
-2. Turn on KeyboardLock in **System Settings > Privacy & Security > Accessibility**.
+2. In **System Settings > Privacy & Security**, allow KeyboardLock. The place depends on your macOS version:
+
+| macOS | Pane | What to do |
+|---|---|---|
+| 13 to 26 | **Accessibility** | Turn on KeyboardLock |
+| 27.0 to 27.2 | **Device Control and Data Access** | Turn on KeyboardLock |
+| 27.3 or newer | **System & App Protection Override** | Click **+**, add KeyboardLock, and choose **Override System Protections** |
+
+On macOS 27.3 or newer, the **Accessibility** pane lists only assistive apps, so KeyboardLock does not appear there.
+
+> ⚠️ This permission is broad. macOS warns that the app can read your data and control your Mac, and we know of no narrower one that lets an app block keys system-wide. See [Safety](#safety) for what KeyboardLock does with it. You can remove the permission whenever you are not cleaning.
 
 **Use**
 
@@ -58,7 +68,7 @@ make install                 # Build and copy to /Applications
 
 KeyboardLock intercepts key presses, so it is built to give the keyboard back.
 
-- It also unlocks when the Mac sleeps, you switch users, or Accessibility access is revoked
+- It also unlocks when the Mac sleeps, you switch users, or the permission is revoked
 - Quitting the app always restores the keyboard
 - Key presses are counted and dropped; they are never stored or sent anywhere
 - The app goes online only when you check for updates, to ask GitHub for the latest version number. It never downloads or installs anything
@@ -68,7 +78,7 @@ KeyboardLock intercepts key presses, so it is built to give the keyboard back.
 - The power button and Touch ID cannot be blocked, so avoid them while cleaning
 - Caps Lock may still toggle while locked; KeyboardLock restores it when you unlock
 - Keys may get through while another app uses secure keyboard entry, such as a password field. KeyboardLock shows a warning when this happens
-- The app is not signed with an Apple Developer ID. After you change the source and rebuild, you may need to remove KeyboardLock from the Accessibility list and add it again
+- The app is not signed with an Apple Developer ID. After you rebuild from changed source or update to a new version, you may need to remove KeyboardLock from the permission list and add it again
 
 ## Development
 
@@ -79,10 +89,10 @@ make clean                   # Remove build output
 ./scripts/release.sh         # Package a universal app into build/release
 ```
 
-`make test` locks the keyboard for a few seconds if your terminal has Accessibility access. Otherwise it tests only the event filter and skips the rest.
+`make test` locks the keyboard for a few seconds if your terminal has the same permission. Otherwise it tests only the event filter and skips the rest.
 
 ```text
-Sources/      App source: KeyboardLocker (event tap), CapsLock, UpdateChecker, and AppDelegate (window)
+Sources/      App source: KeyboardLocker (event tap), CapsLock, PermissionGuide, UpdateChecker, and AppDelegate (window)
 Tests/        Test program
 Resources/    Info.plist and app icon
 scripts/      Build, test, release, and icon scripts

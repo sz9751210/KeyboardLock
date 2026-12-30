@@ -44,7 +44,17 @@ make install                 # 編譯並複製到「應用程式」
 **授權**
 
 1. 開啟 KeyboardLock，按「開啟授權」。
-2. 到「系統設定 → 隱私權與安全性 → 輔助使用」打開 KeyboardLock。
+2. 到「系統設定 → 隱私權與安全性」允許 KeyboardLock，位置依 macOS 版本而不同：
+
+| macOS | 面板 | 操作 |
+|---|---|---|
+| 13 到 26 | 「輔助使用」 | 打開 KeyboardLock |
+| 27.0 到 27.2 | 「裝置控制和資料取用」（Device Control and Data Access） | 打開 KeyboardLock |
+| 27.3 以上 | 「覆蓋系統與App防護」（System & App Protection Override） | 按「＋」加入 KeyboardLock，選「覆蓋系統防護」 |
+
+macOS 27.3 以上的「輔助使用」只列出輔助工具，KeyboardLock 不會出現在那裡。
+
+> ⚠️ 這個權限很大，macOS 會警告 App 能讀取你的資料並控制 Mac。目前沒有找到只允許攔截全系統按鍵的較小權限。KeyboardLock 如何使用它，請見[安全](#安全)；不擦鍵盤時也可以把權限移除。
 
 **使用**
 
@@ -56,7 +66,7 @@ make install                 # 編譯並複製到「應用程式」
 
 KeyboardLock 會攔截按鍵，所以設計上以「一定能恢復鍵盤」為優先。
 
-- Mac 睡眠、切換使用者或「輔助使用」權限被關閉時，也會自動解鎖
+- Mac 睡眠、切換使用者或權限被關閉時，也會自動解鎖
 - 結束 App 就會恢復鍵盤
 - 按鍵只計算次數後丟棄，不會儲存，也不會傳送到任何地方
 - 只有按下「檢查更新」時才會連網，向 GitHub 查詢最新版本號，不會自動下載或安裝
@@ -66,7 +76,7 @@ KeyboardLock 會攔截按鍵，所以設計上以「一定能恢復鍵盤」為�
 - 電源鍵與 Touch ID 擋不住，擦拭時請避開
 - 鎖定時 Caps Lock 可能仍會切換，KeyboardLock 會在解鎖時還原
 - 其他 App 使用安全鍵盤輸入（例如密碼欄位）時，按鍵可能擋不住，KeyboardLock 會顯示警告
-- App 沒有 Apple Developer ID 簽章，修改原始碼並重新編譯後，可能要在「輔助使用」移除 KeyboardLock 再重新加入
+- App 沒有 Apple Developer ID 簽章，修改原始碼並重新編譯，或更新到新版後，可能要在權限清單移除 KeyboardLock 再重新加入
 
 ## 開發
 
@@ -77,10 +87,10 @@ make clean                   # 移除編譯產物
 ./scripts/release.sh         # 打包通用版 App 到 build/release
 ```
 
-終端機有「輔助使用」權限時，`make test` 會鎖住鍵盤幾秒；沒有權限時只測試事件過濾，其餘略過。
+終端機有同樣的權限時，`make test` 會鎖住鍵盤幾秒；沒有權限時只測試事件過濾，其餘略過。
 
 ```text
-Sources/      App 原始碼：KeyboardLocker（事件攔截）、CapsLock（大小寫狀態）、UpdateChecker（檢查更新）與 AppDelegate（視窗）
+Sources/      App 原始碼：KeyboardLocker（事件攔截）、CapsLock（大小寫狀態）、PermissionGuide（授權說明）、UpdateChecker（檢查更新）與 AppDelegate（視窗）
 Tests/        測試程式
 Resources/    Info.plist 與 App 圖示
 scripts/      編譯、測試、發佈與圖示腳本

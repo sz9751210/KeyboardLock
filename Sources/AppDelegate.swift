@@ -47,8 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     @objc func buttonClicked() {
         if locker.isLocked { return locker.unlock() }
         guard KeyboardLocker.hasPermission else {
-            let prompt = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
-            _ = AXIsProcessTrustedWithOptions([prompt: true] as CFDictionary)
+            requestPermission()
             return
         }
         notice = nil
@@ -56,9 +55,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             try locker.lock(for: TimeInterval(durations.selectedTag()))
             window.level = .floating  // keep the unlock button reachable
         } catch {
-            notice = "無法鎖定鍵盤。請到「輔助使用」移除本程式後重新加入，再試一次。"
+            notice = "無法鎖定鍵盤。請到\(PermissionGuide.current.pane)移除 KeyboardLock 後重新加入，再試一次。"
         }
         refresh()
+    }
+
+    private func requestPermission() {
+        if PermissionGuide.current.mustAddManually {
+            NSWorkspace.shared.open(PermissionGuide.settingsURL)
+        } else {
+            let prompt = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
+            _ = AXIsProcessTrustedWithOptions([prompt: true] as CFDictionary)
+        }
     }
 
     @objc private func durationChanged() {
@@ -113,7 +121,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             alert.addButton(withTitle: "好")
         case .available(let version):
             alert.messageText = "有新版本 \(version)"
-            alert.informativeText = "目前版本為 \(current)。下載後請替換舊的 KeyboardLock，並可能需要重新授權「輔助使用」。"
+            alert.informativeText = "目前版本為 \(current)。下載後請替換舊的 KeyboardLock，並可能需要重新授權。"
             alert.addButton(withTitle: "前往下載頁")
             alert.addButton(withTitle: "稍後")
         case .failed:
@@ -129,6 +137,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         let locked = locker.isLocked
         durations.isEnabled = !locked
         detail.textColor = .secondaryLabelColor
+        detail.alignment = .center
         if locked {
             let s = Int(locker.remaining.rounded(.up))
             title.stringValue = String(format: "🔒 已鎖定　%d:%02d", s / 60, s % 60)
@@ -142,7 +151,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         } else if !KeyboardLocker.hasPermission {
             title.stringValue = "需要授權"
             button.title = "開啟授權"
-            detail.stringValue = "請到「系統設定 → 隱私權與安全性 → 輔助使用」打開 KeyboardLock。"
+            detail.stringValue = PermissionGuide.current.instructions
+            detail.alignment = PermissionGuide.current.mustAddManually ? .left : .center
         } else {
             title.stringValue = "鍵盤使用中"
             button.title = "鎖定鍵盤"
@@ -176,7 +186,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         stack.spacing = 16
         stack.translatesAutoresizingMaskIntoConstraints = false
 
-        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 360, height: 240),
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 360, height: 300),
                           styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
         window.title = "KeyboardLock"
         window.isReleasedWhenClosed = false

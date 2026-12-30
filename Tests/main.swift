@@ -80,9 +80,22 @@ do {
           && item?.target === d && d.validateMenuItem(item!))
 }
 
+// Permission pane: its name and flow depend on the macOS version.
+do {
+    func guide(_ major: Int, _ minor: Int) -> PermissionGuide {
+        PermissionGuide(OperatingSystemVersion(majorVersion: major, minorVersion: minor, patchVersion: 0))
+    }
+    check("permission: macOS 13 to 26 use Accessibility", [(13, 0), (15, 5), (26, 4)].allSatisfy {
+        guide($0.0, $0.1).pane == "「輔助使用」" && !guide($0.0, $0.1).mustAddManually })
+    check("permission: macOS 27.0 to 27.2 use Device Control and Data Access", [0, 2].allSatisfy {
+        guide(27, $0).pane.contains("Device Control") && !guide(27, $0).mustAddManually })
+    check("permission: macOS 27.3 and later use System & App Protection Override", [(27, 3), (27, 4), (28, 0)].allSatisfy {
+        guide($0.0, $0.1).pane.contains("Protection Override") && guide($0.0, $0.1).mustAddManually })
+}
+
 guard KeyboardLocker.hasPermission else {
     check("lock fails without permission", (try? d.locker.lock(for: 1)) == nil && !d.locker.isLocked)
-    print("SKIP live blocking, unlock and timeout need Accessibility access")
+    print("SKIP live blocking, unlock and timeout need the permission described in README.md")
     exit(failures == 0 ? 77 : 1)
 }
 

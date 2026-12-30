@@ -1,6 +1,6 @@
 #!/bin/bash
 # Test runner for KeyboardLock.
-# Locks the keyboard for a few seconds when the terminal has Accessibility access.
+# Locks the keyboard for a few seconds when the terminal has the permission described in README.md.
 # Without it, only the event filter is tested and the live tests are skipped.
 # Usage: scripts/test.sh [directory for window snapshots]
 
@@ -16,7 +16,7 @@ readonly SKIPPED=77
 
 mkdir -p build
 swiftc -swift-version 5 \
-    Sources/{CapsLock,KeyboardLocker,UpdateChecker,AppDelegate}.swift \
+    Sources/{CapsLock,PermissionGuide,KeyboardLocker,UpdateChecker,AppDelegate}.swift \
     Tests/main.swift \
     -o build/tests
 
@@ -24,7 +24,7 @@ status=0
 build/tests "$@" || status=$?
 
 if [[ "$status" -eq "$SKIPPED" ]]; then
-    echo "◎ Live tests skipped: grant this terminal Accessibility access to run them"
+    echo "◎ Live tests skipped: grant this terminal the permission described in README.md to run them"
     exit 0
 fi
 exit "$status"
